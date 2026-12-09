@@ -28,6 +28,7 @@ export function LogoRectangular({ className = "h-14 w-auto" }: { className?: str
           <stop offset="100%" stopColor="#b4966d" />
         </linearGradient>
       </defs>
+      {/* Testo Primo Livello "STUDIO BP" */}
       <text 
         x="0" 
         y="115" 
@@ -39,6 +40,8 @@ export function LogoRectangular({ className = "h-14 w-auto" }: { className?: str
       >
         STUDIO BP
       </text>
+      
+      {/* Testo Secondo Livello "Business & Houses" */}
       <text 
         x="45" 
         y="200" 
@@ -48,7 +51,7 @@ export function LogoRectangular({ className = "h-14 w-auto" }: { className?: str
         fontWeight="300" 
         letterSpacing="7"
       >
-        Business &amp; Houses
+        Business & Houses
       </text>
     </svg>
   );
