@@ -56,7 +56,7 @@ interface Listing {
   descrizione: string;
   prezzo: number;
   indirizzo: string;
-  tipo_contratto: 'VENDITA' | 'AFFITTO';
+  tipo_contratto: 'VENDITA' | 'AFFITTO' | 'VENDUTO';
   categoria: 'IMMOBILE' | 'BUSINESS';
   immagini: string[];
   propertyDetails?: PropertyDetails;
@@ -280,7 +280,7 @@ export default function ListingDetailClient({ listing: initialListing }: Listing
               <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors" />
               <div className="absolute top-4 left-4 flex gap-2">
                 <span className={`px-3 py-1 text-xs font-black tracking-widest uppercase rounded-full text-white shadow-md ${
-                  listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900 border border-slate-800' : 'bg-red-600'
+                  listing.tipo_contratto === 'VENDUTO' ? 'bg-red-600 border-2 border-white shadow-lg' : listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900 border border-slate-800' : 'bg-amber-600 border border-amber-500'
                 }`}>
                   {listing.tipo_contratto}
                 </span>
@@ -371,7 +371,7 @@ export default function ListingDetailClient({ listing: initialListing }: Listing
                 {idx === 0 && (
                   <div className="absolute top-4 left-4 flex gap-2">
                     <span className={`px-3 py-1 text-xs font-black tracking-widest uppercase rounded-full text-white shadow-md ${
-                      listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900 border border-slate-800' : 'bg-red-600'
+                      listing.tipo_contratto === 'VENDUTO' ? 'bg-red-600 border-2 border-white shadow-lg' : listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900 border border-slate-800' : 'bg-amber-600 border border-amber-500'
                     }`}>
                       {listing.tipo_contratto}
                     </span>
@@ -415,7 +415,7 @@ export default function ListingDetailClient({ listing: initialListing }: Listing
               <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors" />
               <div className="absolute top-4 left-4 flex gap-2">
                 <span className={`px-3 py-1 text-xs font-black tracking-widest uppercase rounded-full text-white shadow-md ${
-                  listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900 border border-slate-800' : 'bg-red-600'
+                  listing.tipo_contratto === 'VENDUTO' ? 'bg-red-600 border-2 border-white shadow-lg' : listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900 border border-slate-800' : 'bg-amber-600 border border-amber-500'
                 }`}>
                   {listing.tipo_contratto}
                 </span>
@@ -451,7 +451,7 @@ export default function ListingDetailClient({ listing: initialListing }: Listing
                 />
                 <div className="absolute top-4 left-4 flex gap-1.5">
                   <span className={`px-2.5 py-0.5 text-[9px] font-black tracking-widest uppercase rounded-full text-white ${
-                    listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900' : 'bg-red-600'
+                    listing.tipo_contratto === 'VENDUTO' ? 'bg-red-600 border border-white shadow-md' : listing.tipo_contratto === 'VENDITA' ? 'bg-slate-900' : 'bg-amber-600'
                   }`}>
                     {listing.tipo_contratto}
                   </span>

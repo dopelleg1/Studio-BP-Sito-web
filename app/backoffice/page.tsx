@@ -57,7 +57,7 @@ const getISODateString = (): string => {
 };
 
 // Tipi definiti per la gestione della scheda
-type TipoContratto = 'VENDITA' | 'AFFITTO';
+type TipoContratto = 'VENDITA' | 'AFFITTO' | 'VENDUTO';
 type CategoriaListing = 'IMMOBILE' | 'BUSINESS';
 type LeadStatus = 'NEW' | 'IN_PROGRESS' | 'CONTACTED' | 'CLOSED' | 'CANCELLED';
 
@@ -354,6 +354,7 @@ export default function Backoffice() {
   // Filtri nella tabella
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterCategory, setFilterCategory] = useState<string>('Tutti');
+  const [filterContract, setFilterContract] = useState<string>('Tutti');
 
   // Notifiche Banner
   const [notification, setNotification] = useState<string | null>(null);
@@ -1431,7 +1432,8 @@ export default function Backoffice() {
                           l.indirizzo.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           l.id.toString() === searchTerm;
     const matchesCategory = filterCategory === 'Tutti' || l.categoria === filterCategory;
-    return isNotArchived && matchesSearch && matchesCategory;
+    const matchesContract = filterContract === 'Tutti' || l.tipo_contratto === filterContract;
+    return isNotArchived && matchesSearch && matchesCategory && matchesContract;
   });
 
   const filteredArchivedListings = listings.filter(l => {
@@ -2031,11 +2033,11 @@ export default function Backoffice() {
 
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase font-black text-slate-400 block tracking-wider">Regime Contrattuale <strong className="text-red-500">*</strong></label>
-                          <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-850">
+                          <div className="grid grid-cols-3 gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-850">
                             <button
                               type="button"
                               onClick={() => setFormContratto('VENDITA')}
-                              className={`py-2 text-center text-xs font-bold uppercase rounded-lg transition-all ${
+                              className={`py-2 text-center text-xs font-bold uppercase rounded-lg transition-all cursor-pointer ${
                                 formContratto === 'VENDITA' ? 'bg-slate-900 text-white border border-slate-800' : 'text-slate-400 hover:text-white'
                               }`}
                             >
@@ -2044,11 +2046,20 @@ export default function Backoffice() {
                             <button
                               type="button"
                               onClick={() => setFormContratto('AFFITTO')}
-                              className={`py-2 text-center text-xs font-bold uppercase rounded-lg transition-all ${
-                                formContratto === 'AFFITTO' ? 'bg-slate-900 text-red-400 border border-slate-800' : 'text-slate-400 hover:text-white'
+                              className={`py-2 text-center text-xs font-bold uppercase rounded-lg transition-all cursor-pointer ${
+                                formContratto === 'AFFITTO' ? 'bg-slate-900 text-amber-400 border border-slate-800' : 'text-slate-400 hover:text-white'
                               }`}
                             >
                               IN LOCAZIONE
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFormContratto('VENDUTO')}
+                              className={`py-2 text-center text-xs font-black uppercase rounded-lg transition-all cursor-pointer ${
+                                formContratto === 'VENDUTO' ? 'bg-red-600 text-white border border-red-500 shadow-sm' : 'text-slate-400 hover:text-red-400'
+                              }`}
+                            >
+                              VENDUTO
                             </button>
                           </div>
                         </div>
@@ -2735,6 +2746,17 @@ export default function Backoffice() {
                       <option value="IMMOBILE">B2C • Immobili</option>
                       <option value="BUSINESS">B2B • Attività</option>
                     </select>
+
+                    <select
+                      value={filterContract}
+                      onChange={(e) => setFilterContract(e.target.value)}
+                      className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold"
+                    >
+                      <option value="Tutti">Tutti gli stati</option>
+                      <option value="VENDITA">IN VENDITA</option>
+                      <option value="AFFITTO">IN LOCAZIONE</option>
+                      <option value="VENDUTO">VENDUTO</option>
+                    </select>
                   </div>
                 </div>
 
@@ -2760,7 +2782,11 @@ export default function Backoffice() {
                             <td className="px-4 py-4 font-mono text-[10.5px] text-slate-500 font-bold">{l.riferimento ? cleanVal(l.riferimento).toUpperCase() : `#${l.id}`}</td>
                             <td className="px-4 py-4 min-w-[200px]">
                               <p className="font-extrabold text-white text-xs hover:text-amber-400 transition-colors">{cleanVal(l.titolo)}</p>
-                              <span className="text-[10px] text-slate-400 font-bold uppercase mt-0.5 inline-block">{l.tipo_contratto}</span>
+                              <span className={`text-[10px] font-black uppercase mt-1 inline-block ${
+                                l.tipo_contratto === 'VENDUTO'
+                                  ? 'px-2 py-0.5 rounded bg-red-600 text-white tracking-wider'
+                                  : 'text-slate-400'
+                              }`}>{l.tipo_contratto}</span>
                             </td>
                             <td className="px-4 py-4">
                               <span className={`px-2 py-0.5 text-[8.5px] font-black uppercase tracking-widest rounded-full ${
@@ -2860,7 +2886,11 @@ export default function Backoffice() {
                         {/* Riga 2: Titolo ed Indirizzo */}
                         <div className="space-y-1">
                           <h4 className="font-extrabold text-white text-sm leading-snug">{cleanVal(l.titolo)}</h4>
-                          <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">{l.tipo_contratto}</span>
+                          <span className={`text-[9px] font-black uppercase tracking-wider inline-block ${
+                            l.tipo_contratto === 'VENDUTO'
+                              ? 'px-2 py-0.5 rounded bg-red-600 text-white'
+                              : 'text-slate-400 block'
+                          }`}>{l.tipo_contratto}</span>
                           <p className="text-slate-400 text-[11px] leading-relaxed">{cleanVal(l.indirizzo).replace(/^,\s*/, '')}</p>
                         </div>
 
@@ -2977,7 +3007,11 @@ export default function Backoffice() {
                             </td>
                             <td className="px-4 py-4 min-w-[200px]">
                               <p className="font-extrabold text-white text-xs">{cleanVal(l.titolo)}</p>
-                              <span className="text-[10px] text-slate-400 font-bold uppercase mt-0.5 inline-block">{l.tipo_contratto}</span>
+                              <span className={`text-[10px] font-black uppercase mt-1 inline-block ${
+                                l.tipo_contratto === 'VENDUTO'
+                                  ? 'px-2 py-0.5 rounded bg-red-600 text-white tracking-wider'
+                                  : 'text-slate-400'
+                              }`}>{l.tipo_contratto}</span>
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap">
                               <span className={`px-2 py-0.5 rounded text-[9.5px] font-black uppercase tracking-wider ${

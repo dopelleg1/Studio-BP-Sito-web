@@ -115,6 +115,7 @@ export default function SocialPage() {
         <div className="hidden lg:flex items-center gap-8 text-xs font-semibold uppercase tracking-wider text-slate-500">
           <Link href="/?filter=immobili" className="hover:text-slate-900 transition-colors">Immobili</Link>
           <Link href="/?filter=attivita" className="hover:text-slate-900 transition-colors">Attività in vendita</Link>
+          <Link href="/?filter=venduti" className="hover:text-red-600 transition-colors">Venduti</Link>
           <Link href="/social" className="text-slate-950 font-black border-b-2 border-amber-500 pb-0.5">Studio BP Social</Link>
         </div>
 

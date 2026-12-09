@@ -28,7 +28,8 @@
   ],
   "REGIME_CONTRATTUALE": [
     "VENDITA",
-    "AFFITTO"
+    "AFFITTO",
+    "VENDUTO"
   ],
   "SETTORE_MERCEOLOGICO": [
     "Ristorazione / Bar",

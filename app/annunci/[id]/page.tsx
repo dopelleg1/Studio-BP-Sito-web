@@ -35,7 +35,7 @@ interface Listing {
   descrizione: string;
   prezzo: number;
   indirizzo: string;
-  tipo_contratto: 'VENDITA' | 'AFFITTO';
+  tipo_contratto: 'VENDITA' | 'AFFITTO' | 'VENDUTO';
   categoria: 'IMMOBILE' | 'BUSINESS';
   immagini: string[];
   propertyDetails?: PropertyDetails;
@@ -198,7 +198,7 @@ export default async function DettaglioAnnuncio({ params }: { params: Promise<{ 
         descrizione: dbl.descrizione,
         prezzo: Number(dbl.prezzo),
         indirizzo: dbl.indirizzo,
-        tipo_contratto: dbl.tipo_contratto as 'VENDITA' | 'AFFITTO',
+        tipo_contratto: dbl.tipo_contratto as 'VENDITA' | 'AFFITTO' | 'VENDUTO',
         categoria: dbl.categoria as 'IMMOBILE' | 'BUSINESS',
         immagini: Array.isArray(dbl.immagini) ? (dbl.immagini as string[]) : [],
         data_creazione: dbl.data_creazione.toISOString(),
@@ -307,6 +307,7 @@ export default async function DettaglioAnnuncio({ params }: { params: Promise<{ 
           <Link href="/#hero-section" className="hover:text-slate-900 transition-colors">Scegli Percorso</Link>
           <Link href="/?filter=immobili" className="hover:text-slate-900 transition-colors">Immobili</Link>
           <Link href="/?filter=attivita" className="hover:text-slate-900 transition-colors">Attività in vendita</Link>
+          <Link href="/?filter=venduti" className="hover:text-red-600 transition-colors">Venduti</Link>
           <Link href="/social" className="hover:text-slate-900 transition-colors">Studio BP Social</Link>
         </div>
 

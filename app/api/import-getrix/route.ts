@@ -545,6 +545,12 @@ export async function POST(req: NextRequest) {
         });
 
         if (existing) {
+          // Protezione stato VENDUTO: gestito esclusivamente dall'editore, Getrix non deve mai aggiornarlo
+          if (existing.tipo_contratto === 'VENDUTO') {
+            skippedCount++;
+            continue;
+          }
+
           if (force) {
             // Aggiorna l'annuncio principale esistente
             await db.listing.update({
@@ -710,7 +716,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Auto-archiviazione degli annunci non più presenti nell'XML importato
+    // Auto-archiviazione degli annunci non più presenti nell'XML importato (escludendo quelli VENDUTO gestiti dall'editore)
     const xmlGetrixIds = importedListings.map((l: any) => l.getrix_id).filter(Boolean);
     const autoArchived = await db.listing.updateMany({
       where: {
@@ -718,7 +724,10 @@ export async function POST(req: NextRequest) {
           notIn: xmlGetrixIds,
           not: null
         },
-        archiviato: false
+        archiviato: false,
+        tipo_contratto: {
+          not: 'VENDUTO'
+        }
       },
       data: {
         archiviato: true,

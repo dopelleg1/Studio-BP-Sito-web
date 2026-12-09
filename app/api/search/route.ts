@@ -5,7 +5,7 @@ import { getSession } from '@/lib/session';
 // Tipo definition for dynamic Prisma filtering
 interface ListingFilter {
   categoria?: 'IMMOBILE' | 'BUSINESS';
-  tipo_contratto?: 'VENDITA' | 'AFFITTO';
+  tipo_contratto?: 'VENDITA' | 'AFFITTO' | 'VENDUTO' | { not: 'VENDUTO' };
   archiviato?: boolean;
   prezzo?: {
     lte?: number;
@@ -171,9 +171,12 @@ export async function GET(req: NextRequest) {
     // 2. Filtro Tipo Contratto (Normalizzazione enum)
     if (tipoContratto) {
       const up = tipoContratto.toUpperCase();
-      if (up === 'VENDITA' || up === 'AFFITTO') {
-        whereClause.tipo_contratto = up as 'VENDITA' | 'AFFITTO';
+      if (up === 'VENDITA' || up === 'AFFITTO' || up === 'VENDUTO') {
+        whereClause.tipo_contratto = up as 'VENDITA' | 'AFFITTO' | 'VENDUTO';
       }
+    }
+    if (!whereClause.tipo_contratto) {
+      whereClause.tipo_contratto = { not: 'VENDUTO' };
     }
 
     // 3. Filtro Budget Massimo
@@ -272,8 +275,12 @@ export async function GET(req: NextRequest) {
         }
 
         // Tipo Contratto
-        if (whereClause.tipo_contratto && listing.tipo_contratto !== whereClause.tipo_contratto) {
-          return false;
+        if (whereClause.tipo_contratto) {
+          if (typeof whereClause.tipo_contratto === 'string') {
+            if (listing.tipo_contratto !== whereClause.tipo_contratto) return false;
+          } else if (whereClause.tipo_contratto.not && listing.tipo_contratto === whereClause.tipo_contratto.not) {
+            return false;
+          }
         }
 
         // Budget Massimo

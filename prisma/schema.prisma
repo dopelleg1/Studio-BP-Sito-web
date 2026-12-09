@@ -10,10 +10,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Rappresenta il tipo di contratto di un annuncio (vendita o affitto).
+/// Rappresenta il tipo di contratto di un annuncio (vendita, affitto o venduto).
 enum TipoContratto {
   VENDITA
   AFFITTO
+  VENDUTO
 }
 
 /// Identifica se l'annuncio riguarda un immobile residenziale/commerciale classico (B2C) o un'attività/business (B2B).

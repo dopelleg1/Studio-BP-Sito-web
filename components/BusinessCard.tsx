@@ -19,7 +19,7 @@ interface BusinessCardProps {
     descrizione: string;
     prezzo: number | string;
     indirizzo: string;
-    tipo_contratto: 'VENDITA' | 'AFFITTO';
+    tipo_contratto: 'VENDITA' | 'AFFITTO' | 'VENDUTO';
     immagini: string | string[] | any;
     riferimento?: string;
     pubblica_indirizzo?: boolean;
@@ -84,10 +84,16 @@ export default function BusinessCard({ listing, details, onSelect }: BusinessCar
               e.currentTarget.src = '/placeholder-studiobp.svg';
             }}
           />
-          <div className="absolute top-4 left-4 flex flex-wrap gap-1.5">
-            <span className="px-3 py-1 text-[10px] font-black tracking-widest uppercase rounded-full text-primary bg-accent shadow-sm">
-              {listing.tipo_contratto === 'VENDITA' ? 'Cessione Azienda' : 'Locazione B2B'}
-            </span>
+          <div className="absolute top-4 left-4 flex flex-wrap items-center gap-1.5">
+            {listing.tipo_contratto === 'VENDUTO' ? (
+              <span className="px-3.5 py-1 text-xs font-black tracking-widest uppercase rounded-full text-white bg-red-600 shadow-lg border-2 border-white">
+                VENDUTO
+              </span>
+            ) : (
+              <span className="px-3 py-1 text-[10px] font-black tracking-widest uppercase rounded-full text-primary bg-accent shadow-sm">
+                {listing.tipo_contratto === 'VENDITA' ? 'Cessione Azienda' : 'Locazione B2B'}
+              </span>
+            )}
             <span className="px-3 py-1 text-[10px] font-bold tracking-widest uppercase rounded-full bg-slate-950/80 backdrop-blur-md text-slate-300 border border-slate-800 shadow-sm">
               B2B • BUSINESS
             </span>

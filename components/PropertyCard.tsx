@@ -21,7 +21,7 @@ interface PropertyCardProps {
     descrizione: string;
     prezzo: number | string;
     indirizzo: string;
-    tipo_contratto: 'VENDITA' | 'AFFITTO';
+    tipo_contratto: 'VENDITA' | 'AFFITTO' | 'VENDUTO';
     immagini: string | string[] | any;
     riferimento?: string;
     pubblica_indirizzo?: boolean;
@@ -74,10 +74,16 @@ export default function PropertyCard({ listing, details, onSelect }: PropertyCar
               e.currentTarget.src = '/placeholder-studiobp.svg';
             }}
           />
-          <div className="absolute top-4 left-4 flex flex-wrap gap-1.5">
-            <span className="px-3 py-1 text-[10px] font-extrabold tracking-widest uppercase rounded-full text-white bg-primary shadow-sm border border-slate-700/30">
-              {listing.tipo_contratto}
-            </span>
+          <div className="absolute top-4 left-4 flex flex-wrap items-center gap-1.5">
+            {listing.tipo_contratto === 'VENDUTO' ? (
+              <span className="px-3.5 py-1 text-xs font-black tracking-widest uppercase rounded-full text-white bg-red-600 shadow-lg border-2 border-white">
+                VENDUTO
+              </span>
+            ) : (
+              <span className="px-3 py-1 text-[10px] font-extrabold tracking-widest uppercase rounded-full text-white bg-primary shadow-sm border border-slate-700/30">
+                {listing.tipo_contratto}
+              </span>
+            )}
             <span className="px-3 py-1 text-[10px] font-bold tracking-widest uppercase rounded-full bg-accent text-primary font-black shadow-sm">
               B2C • IMMOBILE
             </span>

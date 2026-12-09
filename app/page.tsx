@@ -41,7 +41,7 @@ import { LogoRound, LogoRectangular } from '@/components/Logo';
 import GdprBanner from '@/components/GdprBanner';
 
 // Tipi definiti coerenti con lo schema Prisma
-type TipoContratto = 'VENDITA' | 'AFFITTO';
+type TipoContratto = 'VENDITA' | 'AFFITTO' | 'VENDUTO';
 type CategoriaListing = 'IMMOBILE' | 'BUSINESS';
 type LeadStatus = 'NEW' | 'IN_PROGRESS' | 'CONTACTED' | 'CLOSED' | 'CANCELLED';
 
@@ -265,9 +265,9 @@ export default function Homepage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   
-  // Filtri ricercati correntemente tramite il SearchWidget
+  // Filtri ricercati correntemente tramite il SearchWidget o il Menu
   const [currentFilters, setCurrentFilters] = useState<{
-    category: 'IMMOBILE' | 'BUSINESS';
+    category: 'IMMOBILE' | 'BUSINESS' | 'VENDUTI';
     tipologiaOrSettore: string;
     localiOrFatturato: string;
     budget: string;
@@ -401,6 +401,22 @@ export default function Homepage() {
             budget: 'Qualsiasi'
           });
           setActiveCategory('BUSINESS');
+          setTimeout(() => {
+            const element = document.getElementById('search-results-section');
+            if (element) {
+              element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, 200);
+        }, 100);
+        return () => clearTimeout(timer);
+      } else if (filterParam === 'venduti') {
+        const timer = setTimeout(() => {
+          setCurrentFilters({
+            category: 'VENDUTI',
+            tipologiaOrSettore: 'Tutti',
+            localiOrFatturato: 'Tutti',
+            budget: 'Qualsiasi'
+          });
           setTimeout(() => {
             const element = document.getElementById('search-results-section');
             if (element) {
@@ -556,7 +572,37 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
 
   // Logica avanzata di filtraggio combinato per gli annunci
   const filteredListings = listings.filter(l => {
-    if (!currentFilters) return true; // Se nessun filtro, mostra tutti
+    if (!currentFilters) return l.tipo_contratto !== 'VENDUTO';
+
+    // Sezione dedicata VENDUTI (mostra Immobili e Attività contrassegnati VENDUTO dall'editore)
+    if (currentFilters.category === 'VENDUTI') {
+      if (l.tipo_contratto !== 'VENDUTO') return false;
+
+      if (subContractType !== 'Tutti' && l.categoria !== subContractType) {
+        return false;
+      }
+
+      if (subSearchQuery.trim() !== '') {
+        const q = subSearchQuery.toLowerCase().trim();
+        const matchText = l.titolo.toLowerCase().includes(q) || 
+                          l.descrizione.toLowerCase().includes(q) || 
+                          (l.zona && l.zona.toLowerCase().includes(q)) || 
+                          (l.comune && l.comune.toLowerCase().includes(q)) ||
+                          (l.riferimento && l.riferimento.toLowerCase().includes(q)) ||
+                          (l.businessDetails?.settore_merceologico && l.businessDetails.settore_merceologico.toLowerCase().includes(q));
+        if (!matchText) return false;
+      }
+
+      if (subMaxPrice !== 'Tutti') {
+        const maxP = parseInt(subMaxPrice, 10);
+        if (l.prezzo > maxP) return false;
+      }
+
+      return true;
+    }
+
+    // Escludi gli annunci VENDUTO dalle ricerche normali (Immobili / Attività in vendita)
+    if (l.tipo_contratto === 'VENDUTO') return false;
 
     // Filtro per categoria macro (Immobile o Business)
     if (l.categoria !== currentFilters.category) return false;
@@ -658,11 +704,11 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
       .map(l => l.businessDetails!.settore_merceologico)
   )).filter(Boolean) as string[];
 
-  // Lista degli annunci in evidenza per la categoria attiva (con fallback sui primi annunci della stessa categoria se < 3)
-  const featuredFilteredListings = listings.filter(l => l.in_evidenza && l.categoria === activeCategory);
+  // Lista degli annunci in evidenza per la categoria attiva (con fallback sui primi annunci della stessa categoria se < 3, escludendo VENDUTO)
+  const featuredFilteredListings = listings.filter(l => l.in_evidenza && l.categoria === activeCategory && l.tipo_contratto !== 'VENDUTO');
   const defaultFeaturedListings = [
     ...featuredFilteredListings,
-    ...listings.filter(l => !l.in_evidenza && l.categoria === activeCategory)
+    ...listings.filter(l => !l.in_evidenza && l.categoria === activeCategory && l.tipo_contratto !== 'VENDUTO')
   ].slice(0, 3);
 
   return (
@@ -761,6 +807,23 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
           >
             Attività in vendita
           </button>
+          <button 
+            onClick={() => {
+              setCurrentFilters({
+                category: 'VENDUTI',
+                tipologiaOrSettore: 'Tutti',
+                localiOrFatturato: 'Tutti',
+                budget: 'Qualsiasi'
+              });
+              setTimeout(() => {
+                const element = document.getElementById('search-results-section');
+                if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 50);
+            }}
+            className="hover:text-red-600 transition-colors uppercase font-semibold text-xs text-slate-550 hover:underline hover:decoration-red-600 hover:underline-offset-4 cursor-pointer"
+          >
+            Venduti
+          </button>
           <Link 
             href="/social"
             className="hover:text-slate-900 transition-colors uppercase font-semibold text-xs text-slate-550 hover:underline hover:decoration-amber-500 hover:underline-offset-4 cursor-pointer"
@@ -843,6 +906,27 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
               >
                 <span>Attività in vendita</span>
                 <ChevronRight size={14} className="text-slate-500" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setCurrentFilters({
+                    category: 'VENDUTI',
+                    tipologiaOrSettore: 'Tutti',
+                    localiOrFatturato: 'Tutti',
+                    budget: 'Qualsiasi'
+                  });
+                  setTimeout(() => {
+                    const element = document.getElementById('search-results-section');
+                    if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 150);
+                }}
+                className="w-full text-left py-3 px-4 rounded-xl bg-red-950/30 hover:bg-red-950/60 border border-red-900/50 text-red-400 hover:text-red-300 font-black uppercase text-xs tracking-wider transition-all flex items-center justify-between cursor-pointer"
+              >
+                <span>Venduti</span>
+                <ChevronRight size={14} className="text-red-500" />
               </button>
 
               <Link
@@ -1302,7 +1386,11 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Filtro Sincronizzato con schema.prisma</p>
               <h2 className="text-xl font-extrabold text-slate-900 mt-0.5 flex items-center gap-2">
-                <span>Risultati Correlati per {currentFilters.category === 'IMMOBILE' ? 'Residenziale B2C' : 'Attività B2B'}</span>
+                <span>
+                  {currentFilters.category === 'VENDUTI'
+                    ? 'Immobili e Attività Venduti'
+                    : `Risultati Correlati per ${currentFilters.category === 'IMMOBILE' ? 'Residenziale B2C' : 'Attività B2B'}`}
+                </span>
                 <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-mono">
                   {filteredListings.length} {filteredListings.length === 1 ? 'risultato trovato' : 'risultati trovati'}
                 </span>
@@ -1336,17 +1424,29 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
               />
             </div>
 
-            {/* Campo 2: Tipo Contratto */}
+            {/* Campo 2: Tipo Contratto o Categoria (se VENDUTI) */}
             <div className="space-y-1">
-              <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Tipo Contratto</label>
+              <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+                {currentFilters.category === 'VENDUTI' ? 'Ambito' : 'Tipo Contratto'}
+              </label>
               <select
                 value={subContractType}
                 onChange={(e) => setSubContractType(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none"
               >
-                <option value="Tutti">Tutti i contratti</option>
-                <option value="VENDITA">Vendita</option>
-                <option value="AFFITTO">Affitto</option>
+                {currentFilters.category === 'VENDUTI' ? (
+                  <>
+                    <option value="Tutti">Tutti (Immobili e Attività)</option>
+                    <option value="IMMOBILE">Solo Immobili</option>
+                    <option value="BUSINESS">Solo Attività</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Tutti">Tutti i contratti</option>
+                    <option value="VENDITA">Vendita</option>
+                    <option value="AFFITTO">Affitto</option>
+                  </>
+                )}
               </select>
             </div>
 
