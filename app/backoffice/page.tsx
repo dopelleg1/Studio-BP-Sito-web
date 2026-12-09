@@ -92,6 +92,7 @@ interface Listing {
   businessDetails?: BusinessDetails;
   data_creazione: string;
   in_evidenza?: boolean;
+  venduto?: boolean;
   
   // Campi Getrix
   riferimento?: string;
@@ -333,6 +334,7 @@ export default function Backoffice() {
     STATO_DEL_BENE: [],
     RISCALDAMENTO_IMPIANTI: [],
     DISPONIBILITA_SUL_MERCATO: [],
+    STATO_TRATTATIVA: ['ATTIVO (Pubblicato)', 'VENDUTO (Archivio Storico)', 'TRATTATIVA IN CORSO', 'RISERVATO'],
     CATEGORIA: []
   });
   const [selectedTaxonomyName, setSelectedTaxonomyName] = useState<string>('TIPO_ANNUNCIO');
@@ -361,6 +363,7 @@ export default function Backoffice() {
   // Campi del form di inserimento/modifica
   const [formCategory, setFormCategory] = useState<CategoriaListing>('IMMOBILE');
   const [formContratto, setFormContratto] = useState<TipoContratto>('VENDITA');
+  const [formVenduto, setFormVenduto] = useState<boolean>(false);
   const [formTitolo, setFormTitolo] = useState<string>('');
   const [formTipologia, setFormTipologia] = useState<string>('Appartamento');
   const [formRiferimento, setFormRiferimento] = useState<string>('');
@@ -960,6 +963,7 @@ export default function Backoffice() {
     setEditingListing(listing);
     setFormCategory(listing.categoria);
     setFormContratto(listing.tipo_contratto);
+    setFormVenduto(listing.venduto || false);
     setFormTitolo(cleanVal(listing.titolo));
     setFormTipologia(cleanVal(listing.tipologia) || 'Appartamento');
     setFormRiferimento(cleanVal(listing.riferimento));
@@ -1040,6 +1044,7 @@ export default function Backoffice() {
     setEditingListing(null);
     setFormCategory('IMMOBILE');
     setFormContratto('VENDITA');
+    setFormVenduto(false);
     setFormTitolo('');
     setFormRiferimento('');
     setFormPrezzo(0);
@@ -1151,6 +1156,7 @@ export default function Backoffice() {
       stima_riservata: formStimaRiservata > 0 ? Number(formStimaRiservata) : Math.round(Number(formPrezzo) * 0.92),
       proprietario_nome: formProprietarioNome || 'In attesa di scheda proprietario',
       proprietario_telefono: formProprietarioTelefono || '+39 000 000000',
+      venduto: Boolean(formVenduto),
 
       // Visibilità, aste e mappe
       pubblica_indirizzo: Boolean(formPubblicaIndirizzo),
@@ -2052,6 +2058,21 @@ export default function Backoffice() {
                             </button>
                           </div>
                         </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-850">
+                        <label className="text-[10px] uppercase font-black text-slate-400 block tracking-wider mb-2">Stato Trattativa (Pubblicazione / Vendita)</label>
+                        <button
+                          type="button"
+                          onClick={() => setFormVenduto(!formVenduto)}
+                          className={`w-full py-3 text-center text-xs font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer border ${
+                            formVenduto 
+                              ? 'bg-red-600 text-white border-red-500 shadow-md' 
+                              : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
+                          }`}
+                        >
+                          {formVenduto ? '🔴 VENDUTO (Spostato nell\'Archivio Storico Venduti)' : '🟢 ATTIVO (Pubblicato e Disponibile)'}
+                        </button>
                       </div>
                     </div>
 
@@ -3381,6 +3402,7 @@ export default function Backoffice() {
                         <option value="STATO_DEL_BENE">Stato del Bene (stato)</option>
                         <option value="RISCALDAMENTO_IMPIANTI">Riscaldamento ed Impianti</option>
                         <option value="DISPONIBILITA_SUL_MERCATO">Disponibilità sul Mercato</option>
+                        <option value="STATO_TRATTATIVA">Stato Trattativa &amp; Pubblicazione</option>
                         <option value="CATEGORIA">Categoria Principale</option>
                       </select>
                     </div>

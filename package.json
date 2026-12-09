@@ -3,8 +3,8 @@
   "version": "1.5.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3005",
-    "build": "prisma generate && next build && node scripts/copy-standalone.js",
+    "dev": "next dev -p 3000",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "clean": "next clean"
@@ -36,7 +36,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "9.39.1",
-    "eslint-config-next": "16.0.8",
+    "eslint-config-next": "15.4.9",
     "firebase-tools": "^15.0.0",
     "prisma": "^6.19.3",
     "tailwindcss": "4.1.11",
