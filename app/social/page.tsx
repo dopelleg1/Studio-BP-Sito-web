@@ -370,8 +370,8 @@ export default function SocialPage() {
           <div className="space-y-2 text-xs">
             <p className="font-bold text-white uppercase tracking-wider text-[11px]">Sede Centrale</p>
             <p className="font-semibold text-slate-400">Via Finalmarina, 23, 10126 Torino TO</p>
-            <p className="font-semibold text-slate-400">P.IVA 092834571295</p>
-            <p className="font-semibold text-slate-400">Iscrizione REA 248102</p>
+            <p className="font-semibold text-slate-400">P.IVA 12899630011</p>
+            <p className="font-semibold text-slate-400">Iscrizione REA TO-1324537</p>
           </div>
 
           <div className="space-y-2 text-xs font-semibold">

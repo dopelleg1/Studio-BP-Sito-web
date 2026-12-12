@@ -913,7 +913,7 @@ export default function ListingDetailClient({ listing: initialListing }: Listing
 
             <div className="pt-4 border-t border-slate-100 text-slate-400 text-[9.5px] font-medium flex justify-between leading-none">
               <span>FIMAA Associato n.42211</span>
-              <span>P.IVA 01224850993</span>
+              <span>P.IVA 12899630011</span>
             </div>
           </div>
 
