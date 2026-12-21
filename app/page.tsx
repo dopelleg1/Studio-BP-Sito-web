@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { 
   Building2, 
@@ -260,6 +260,39 @@ const INITIAL_LEADS: Lead[] = [
   }
 ];
 
+
+// --- Ricerca per indirizzo / quartiere / città ---
+// Normalizza per il confronto: minuscole, accenti rimossi, punteggiatura ignorata.
+const normalizeSearchText = (value: string): string =>
+  value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+// Cerca ogni parola della query (AND) in indirizzo + zona + comune.
+// Es.: "lingotto torino", "passo buole", "centro savona".
+const matchesAddressQuery = (
+  listing: { indirizzo?: string; zona?: string; comune?: string },
+  query: string
+): boolean => {
+  const tokens = normalizeSearchText(query).split(' ').filter(Boolean);
+  if (tokens.length === 0) return true;
+  const haystack = normalizeSearchText(
+    [listing.indirizzo, listing.zona, listing.comune].filter(Boolean).join(' ')
+  );
+  return tokens.every(token => haystack.includes(token));
+};
+
+type AddressSuggestion = {
+  type: 'Città' | 'Quartiere' | 'Via';
+  label: string;
+  detail: string;
+  value: string;
+  count: number;
+};
+
 export default function Homepage() {
   // Database simulati locali per supportare l'interazione senza database esterni
   const [listings, setListings] = useState<Listing[]>([]);
@@ -292,6 +325,10 @@ export default function Homepage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Stati per i filtri aggiuntivi e ricerca libera sotto i risultati
+  const [subAddressQuery, setSubAddressQuery] = useState('');
+  const [addressSuggestionsOpen, setAddressSuggestionsOpen] = useState(false);
+  const [addressHighlight, setAddressHighlight] = useState(-1);
+  const addressInputRef = useRef<HTMLInputElement>(null);
   const [subSearchQuery, setSubSearchQuery] = useState('');
   const [subContractType, setSubContractType] = useState('Tutti');
   const [subLocali, setSubLocali] = useState('Tutti');
@@ -305,6 +342,9 @@ export default function Homepage() {
     setSubLocali('Tutti');
     setSubMaxPrice('Tutti');
     setSubSector('Tutti');
+    setSubAddressQuery('');
+    setAddressSuggestionsOpen(false);
+    setAddressHighlight(-1);
   }, [currentFilters]);
 
   // Feed Notifiche toast
@@ -566,6 +606,9 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
 
   // Funzione di ripristino per simulare di nuovo
   const handleResetFilters = () => {
+    setSubAddressQuery('');
+    setAddressSuggestionsOpen(false);
+    setAddressHighlight(-1);
     setCurrentFilters(null);
     showToast('Filtri di ricerca rimossi. Visualizzazione tutti gli annunci.');
   };
@@ -582,12 +625,12 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
         return false;
       }
 
+      if (!matchesAddressQuery(l, subAddressQuery)) return false;
+
       if (subSearchQuery.trim() !== '') {
         const q = subSearchQuery.toLowerCase().trim();
         const matchText = l.titolo.toLowerCase().includes(q) || 
                           l.descrizione.toLowerCase().includes(q) || 
-                          (l.zona && l.zona.toLowerCase().includes(q)) || 
-                          (l.comune && l.comune.toLowerCase().includes(q)) ||
                           (l.riferimento && l.riferimento.toLowerCase().includes(q)) ||
                           (l.businessDetails?.settore_merceologico && l.businessDetails.settore_merceologico.toLowerCase().includes(q));
         if (!matchText) return false;
@@ -649,13 +692,14 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
 
     // --- NUOVI FILTRI INLINE AGGIUNTIVI (LIVE SUB-FILTERS) ---
     
-    // 1. Ricerca Libera per Testo (Cerca in titolo, descrizione, comune, zona, riferimento, settore)
+    // 1. Indirizzo / Quartiere / Città (cerca a parole in indirizzo, zona, comune)
+    if (!matchesAddressQuery(l, subAddressQuery)) return false;
+
+    // 2. Ricerca Libera per Testo (Cerca in titolo, descrizione, riferimento, settore)
     if (subSearchQuery.trim() !== '') {
       const q = subSearchQuery.toLowerCase().trim();
       const matchText = l.titolo.toLowerCase().includes(q) || 
                         l.descrizione.toLowerCase().includes(q) || 
-                        (l.zona && l.zona.toLowerCase().includes(q)) || 
-                        (l.comune && l.comune.toLowerCase().includes(q)) ||
                         (l.riferimento && l.riferimento.toLowerCase().includes(q)) ||
                         (l.businessDetails?.settore_merceologico && l.businessDetails.settore_merceologico.toLowerCase().includes(q));
       if (!matchText) return false;
@@ -703,6 +747,58 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
       .filter(l => l.categoria === 'BUSINESS' && l.businessDetails?.settore_merceologico)
       .map(l => l.businessDetails!.settore_merceologico)
   )).filter(Boolean) as string[];
+
+  // Suggerimenti per il campo Indirizzo / Quartiere / Città, derivati dagli annunci caricati
+  const addressSuggestions = useMemo<AddressSuggestion[]>(() => {
+    const query = normalizeSearchText(subAddressQuery);
+    if (!currentFilters || query.length < 2) return [];
+    const tokens = query.split(' ').filter(Boolean);
+    const pool = listings.filter(l =>
+      currentFilters.category === 'VENDUTI'
+        ? l.tipo_contratto === 'VENDUTO'
+        : l.categoria === currentFilters.category && l.tipo_contratto !== 'VENDUTO'
+    );
+    const found = new Map<string, AddressSuggestion>();
+    const add = (type: AddressSuggestion['type'], label: string, comune: string) => {
+      const cleanLabel = label.trim();
+      if (!cleanLabel) return;
+      const key = `${type}|${normalizeSearchText(cleanLabel)}|${normalizeSearchText(comune)}`;
+      const existing = found.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        found.set(key, {
+          type,
+          label: cleanLabel,
+          detail: type === 'Città' ? '' : comune,
+          value: type === 'Città' || !comune ? cleanLabel : `${cleanLabel} ${comune}`,
+          count: 1,
+        });
+      }
+    };
+    pool.forEach(l => {
+      const comune = (l.comune || '').trim();
+      if (comune) add('Città', comune, comune);
+      (l.zona || '').split(',').forEach(part => add('Quartiere', part, comune));
+      const via = (l.indirizzo || '').split(',')[0];
+      if (via) add('Via', via, comune);
+    });
+    const typeOrder: Record<AddressSuggestion['type'], number> = { 'Città': 0, 'Quartiere': 1, 'Via': 2 };
+    return Array.from(found.values())
+      .filter(sg => {
+        const haystack = normalizeSearchText(`${sg.label} ${sg.detail}`);
+        return tokens.every(token => haystack.includes(token));
+      })
+      .sort((a, b) => typeOrder[a.type] - typeOrder[b.type] || b.count - a.count || a.label.localeCompare(b.label))
+      .slice(0, 8);
+  }, [listings, currentFilters, subAddressQuery]);
+
+  const applyAddressSuggestion = (suggestion: AddressSuggestion) => {
+    setSubAddressQuery(suggestion.value);
+    setAddressSuggestionsOpen(false);
+    setAddressHighlight(-1);
+    addressInputRef.current?.focus();
+  };
 
   // Lista degli annunci in evidenza per la categoria attiva (con fallback sui primi annunci della stessa categoria se < 3, escludendo VENDUTO)
   const featuredFilteredListings = listings.filter(l => l.in_evidenza && l.categoria === activeCategory && l.tipo_contratto !== 'VENDUTO');
@@ -1410,21 +1506,80 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8 p-5 bg-slate-900 text-white rounded-2xl border border-slate-800 shadow-md grid grid-cols-1 md:grid-cols-4 gap-4 text-left"
+            className="mb-8 p-5 bg-slate-900 text-white rounded-2xl border border-slate-800 shadow-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-left"
           >
-            {/* Campo 1: Ricerca Libera per Testo */}
+            {/* Campo 1: Indirizzo / Quartiere / Città con suggerimenti */}
+            <div className="space-y-1 relative">
+              <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Indirizzo / Quartiere / Città</label>
+              <input
+                ref={addressInputRef}
+                type="text"
+                placeholder="Es. Lingotto Torino, via Passo Buole..."
+                value={subAddressQuery}
+                onChange={(e) => {
+                  setSubAddressQuery(e.target.value);
+                  setAddressSuggestionsOpen(true);
+                  setAddressHighlight(-1);
+                }}
+                onFocus={() => setAddressSuggestionsOpen(true)}
+                onBlur={() => setTimeout(() => setAddressSuggestionsOpen(false), 150)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setAddressSuggestionsOpen(false);
+                    setAddressHighlight(-1);
+                  } else if (e.key === 'ArrowDown' && addressSuggestions.length > 0) {
+                    e.preventDefault();
+                    setAddressSuggestionsOpen(true);
+                    setAddressHighlight(h => Math.min(h + 1, addressSuggestions.length - 1));
+                  } else if (e.key === 'ArrowUp' && addressSuggestions.length > 0) {
+                    e.preventDefault();
+                    setAddressHighlight(h => Math.max(h - 1, -1));
+                  } else if (e.key === 'Enter' && addressHighlight >= 0 && addressSuggestions[addressHighlight]) {
+                    e.preventDefault();
+                    applyAddressSuggestion(addressSuggestions[addressHighlight]);
+                  }
+                }}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-amber-500 focus:outline-none"
+              />
+              {addressSuggestionsOpen && addressSuggestions.length > 0 && (
+                <ul className="absolute z-30 left-0 right-0 top-full mt-1 bg-slate-950 border border-slate-700 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto">
+                  {addressSuggestions.map((sg, idx) => (
+                    <li key={`${sg.type}-${sg.label}-${sg.detail}`}>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          applyAddressSuggestion(sg);
+                        }}
+                        onMouseEnter={() => setAddressHighlight(idx)}
+                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 ${idx === addressHighlight ? 'bg-slate-800' : ''}`}
+                      >
+                        <span className="min-w-0">
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-amber-500 mr-1.5">{sg.type}</span>
+                          <span className="text-white font-semibold">{sg.label}</span>
+                          {sg.detail && <span className="text-slate-400"> · {sg.detail}</span>}
+                        </span>
+                        <span className="text-slate-500 shrink-0">{sg.count} {sg.count === 1 ? 'annuncio' : 'annunci'}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Campo 2: Ricerca Libera per Testo */}
             <div className="space-y-1">
               <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Ricerca Libera</label>
               <input
                 type="text"
-                placeholder={currentFilters.category === 'IMMOBILE' ? "Città, zona, rif. o parola..." : "Cerca per parola chiave..."}
+                placeholder="Titolo, rif. o parola chiave..."
                 value={subSearchQuery}
                 onChange={(e) => setSubSearchQuery(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-amber-500 focus:outline-none"
               />
             </div>
 
-            {/* Campo 2: Tipo Contratto o Categoria (se VENDUTI) */}
+            {/* Campo 3: Tipo Contratto o Categoria (se VENDUTI) */}
             <div className="space-y-1">
               <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
                 {currentFilters.category === 'VENDUTI' ? 'Ambito' : 'Tipo Contratto'}
@@ -1452,7 +1607,7 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
 
             {currentFilters.category === 'IMMOBILE' ? (
               <>
-                {/* Campo 3: Locali (Solo Immobili) */}
+                {/* Campo 4: Locali (Solo Immobili) */}
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Locali</label>
                   <select
@@ -1468,7 +1623,7 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
                   </select>
                 </div>
 
-                {/* Campo 4: Budget Massimo (Solo Immobili) */}
+                {/* Campo 5: Budget Massimo (Solo Immobili) */}
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Prezzo Massimo</label>
                   <select
@@ -1487,7 +1642,7 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
               </>
             ) : (
               <>
-                {/* Campo 3: Settore Merceologico (Solo Business) */}
+                {/* Campo 4: Settore Merceologico (Solo Business) */}
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Settore</label>
                   <select
@@ -1502,7 +1657,7 @@ Messaggio: ${newLeadForm.messaggio.trim() || 'Desidero essere ricontattato per q
                   </select>
                 </div>
 
-                {/* Campo 4: Budget Massimo (Solo Business) */}
+                {/* Campo 5: Budget Massimo (Solo Business) */}
                 <div className="space-y-1">
                   <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Fascia Mensile/Valore</label>
                   <select
